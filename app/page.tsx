@@ -76,14 +76,14 @@ export default function ApexPortal() {
   const [staffError, setStaffError] = useState(false);
 
   const [filmInventory, setFilmInventory] = useState<FilmProduct[]>([
-    { id: 'c2-carb-5', series: 'C2 Carbon', vlt: '5%', masterRollPrice: 331.56, linearFtPrice: 4.16, stockFt: 0, description: 'Non-reflective dyed carbon matrix.' },
-    { id: 'c2-carb-20', series: 'C2 Carbon', vlt: '20%', masterRollPrice: 331.56, linearFtPrice: 4.16, stockFt: 0, description: 'Non-reflective dyed carbon matrix.' },
-    { id: 'c2-carb-35', series: 'C2 Carbon', vlt: '35%', masterRollPrice: 331.56, linearFtPrice: 4.16, stockFt: 0, description: 'Non-reflective dyed carbon matrix.' },
-    { id: 'c2-cer-5', series: 'C2 Ceramic', vlt: '5%', masterRollPrice: 481.68, linearFtPrice: 5.89, stockFt: 49, description: 'Nano-ceramic heat rejection formulation.' },
-    { id: 'c2-cer-20', series: 'C2 Ceramic', vlt: '20%', masterRollPrice: 481.68, linearFtPrice: 5.89, stockFt: 0, description: 'Nano-ceramic heat rejection formulation.' },
-    { id: 'c2-cer-35', series: 'C2 Ceramic', vlt: '35%', masterRollPrice: 481.68, linearFtPrice: 5.89, stockFt: 28, description: 'Nano-ceramic heat rejection formulation.' },
-    { id: 'c2-cer-50', series: 'C2 Ceramic', vlt: '50%', masterRollPrice: 481.68, linearFtPrice: 5.89, stockFt: 50, description: 'Nano-ceramic heat rejection formulation.' },
-    { id: 'c2-cer-75', series: 'C2 Ceramic', vlt: '75%', masterRollPrice: 481.68, linearFtPrice: 5.89, stockFt: 56, description: 'Nano-ceramic heat rejection formulation.' }
+    { id: 'c2-carb-5', series: 'C2 Carbon', vlt: '5%', masterRollPrice: 343.84, linearFtPrice: 4.16, stockFt: 0, description: 'Non-reflective dyed carbon matrix.' },
+    { id: 'c2-carb-20', series: 'C2 Carbon', vlt: '20%', masterRollPrice: 343.84, linearFtPrice: 4.16, stockFt: 0, description: 'Non-reflective dyed carbon matrix.' },
+    { id: 'c2-carb-35', series: 'C2 Carbon', vlt: '35%', masterRollPrice: 343.84, linearFtPrice: 4.16, stockFt: 0, description: 'Non-reflective dyed carbon matrix.' },
+    { id: 'c2-cer-5', series: 'C2 Ceramic', vlt: '5%', masterRollPrice: 499.52, linearFtPrice: 5.89, stockFt: 49, description: 'Nano-ceramic heat rejection formulation.' },
+    { id: 'c2-cer-20', series: 'C2 Ceramic', vlt: '20%', masterRollPrice: 499.52, linearFtPrice: 5.89, stockFt: 0, description: 'Nano-ceramic heat rejection formulation.' },
+    { id: 'c2-cer-35', series: 'C2 Ceramic', vlt: '35%', masterRollPrice: 499.52, linearFtPrice: 5.89, stockFt: 28, description: 'Nano-ceramic heat rejection formulation.' },
+    { id: 'c2-cer-50', series: 'C2 Ceramic', vlt: '50%', masterRollPrice: 499.52, linearFtPrice: 5.89, stockFt: 50, description: 'Nano-ceramic heat rejection formulation.' },
+    { id: 'c2-cer-75', series: 'C2 Ceramic', vlt: '75%', masterRollPrice: 499.52, linearFtPrice: 5.89, stockFt: 56, description: 'Nano-ceramic heat rejection formulation.' }
   ]);
 
   const specialOrderCatalog: SpecialOrderItem[] = [
@@ -92,7 +92,7 @@ export default function ApexPortal() {
       name: 'Geoshield C2 Ceramic (60" x 100\')',
       series: 'C2 Ceramic Series',
       width: '60"',
-      rollPrice: 722.52,
+      rollPrice: 749.28,
       leadTime: '2-3 Business Days',
       description: 'Oversized 60" master roll for seamless one-piece rear windshields, large trucks & full-size SUV applications.'
     },
@@ -101,7 +101,7 @@ export default function ApexPortal() {
       name: 'Geoshield C2 Carbon (60" x 100\')',
       series: 'C2 Carbon Series',
       width: '60"',
-      rollPrice: 497.34,
+      rollPrice: 515.76,
       leadTime: '2-3 Business Days',
       description: 'Oversized 60" dyed carbon master roll with true neutral-black tone and zero signal interference.'
     },
@@ -146,15 +146,27 @@ export default function ApexPortal() {
   ]);
 
   useEffect(() => {
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'pageview' }),
+    }).catch(() => {});
+
     async function loadLiveInventory() {
       try {
         const res = await fetch('/api/inventory');
         if (res.ok) {
           const data = await res.json();
-          if (data.film && Array.isArray(data.film)) setFilmInventory(data.film);
+          if (data.film && Array.isArray(data.film)) {
+            setFilmInventory((prev) =>
+              prev.map((item) => {
+                const liveItem = data.film.find((f: FilmProduct) => f.id === item.id);
+                return liveItem ? { ...item, stockFt: liveItem.stockFt } : item;
+              })
+            );
+          }
           if (data.tools && Array.isArray(data.tools)) {
             setToolsInventory(data.tools);
-            syncInventoryToServer(data.film || filmInventory, data.tools);
           }
         }
       } catch (err) {
@@ -223,7 +235,6 @@ export default function ApexPortal() {
   const [orderSubmitted, setOrderSubmitted] = useState(false);
   const [lastOrderDetails, setLastOrderDetails] = useState<any>(null);
 
-  // Staff restock form state (string allows clean backspace & single-digit typing)
   const [restockMode, setRestockMode] = useState<'add' | 'deduct'>('add');
   const [restockItemType, setRestockItemType] = useState<'film' | 'tool'>('film');
   const [restockTarget, setRestockTarget] = useState<string>('c2-cer-20');
@@ -245,6 +256,12 @@ export default function ApexPortal() {
       setShowUnlockModal(false);
       setPasscodeError(false);
       setEnteredPasscode('');
+
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'unlock' }),
+      }).catch(() => {});
     } else {
       setPasscodeError(true);
     }
@@ -800,7 +817,7 @@ export default function ApexPortal() {
                     <div className="mt-4 text-xs font-mono flex items-center gap-2">
                       <span className="text-gray-400">40" Master:</span>
                       <span className={isUnlocked ? 'text-red-400 font-bold' : 'filter blur-sm select-none text-red-300'}>
-                        {isUnlocked ? '$481.68' : '$48X.XX'}
+                        {isUnlocked ? '$499.52' : '$49X.XX'}
                       </span>
                       <span className="text-gray-600">|</span>
                       <span className="text-gray-400">Cut:</span>
@@ -829,7 +846,7 @@ export default function ApexPortal() {
                     <div className="mt-4 text-xs font-mono flex items-center gap-2">
                       <span className="text-gray-400">40" Master:</span>
                       <span className={isUnlocked ? 'text-red-400 font-bold' : 'filter blur-sm select-none text-red-300'}>
-                        {isUnlocked ? '$331.56' : '$33X.XX'}
+                        {isUnlocked ? '$343.84' : '$34X.XX'}
                       </span>
                       <span className="text-gray-600">|</span>
                       <span className="text-gray-400">Cut:</span>
